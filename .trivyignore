@@ -1,0 +1,2 @@
+# Wait for Paketo ubuntu-noble-run-tiny to ship libc6 2.39-0ubuntu8.13+.
+CVE-2026-136270 exp:2027-01-10
