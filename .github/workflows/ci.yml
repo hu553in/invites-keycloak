@@ -24,7 +24,7 @@ jobs:
   check:
     permissions:
       contents: read
-    uses: hu553in/common-things/.github/workflows/check-gradle.yml@main
+    uses: hu553in/repo-ops/.github/workflows/check-gradle.yml@main
     with:
       java_version: '26'
       gradle_jvmargs: -Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
@@ -37,7 +37,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
-    uses: hu553in/common-things/.github/workflows/submit-gradle-dependencies.yml@main
+    uses: hu553in/repo-ops/.github/workflows/submit-gradle-dependencies.yml@main
     with:
       java_version: '26'
 
@@ -88,7 +88,7 @@ jobs:
           docker push "$IMAGE:$TAG"
           digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - uses: hu553in/common-things/.github/actions/scan-docker@main
+      - uses: hu553in/repo-ops/.github/actions/scan-docker@main
         with:
           image-ref: ${{ steps.vars.outputs.image }}@${{ steps.push.outputs.digest }}
       - if: github.ref == 'refs/heads/main'
@@ -105,7 +105,7 @@ jobs:
       attestations: write
       id-token: write
       packages: write
-    uses: hu553in/common-things/.github/workflows/attest-docker.yml@main
+    uses: hu553in/repo-ops/.github/workflows/attest-docker.yml@main
     with:
       image: ${{ needs.publish.outputs.image }}
       digest: ${{ needs.publish.outputs.digest }}
@@ -122,7 +122,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: release-notes
-        uses: hu553in/common-things/.github/actions/release-notes@main
+        uses: hu553in/repo-ops/.github/actions/release-notes@main
       - uses: softprops/action-gh-release@v3
         with:
           body_path: ${{ steps.release-notes.outputs.changelog }}
