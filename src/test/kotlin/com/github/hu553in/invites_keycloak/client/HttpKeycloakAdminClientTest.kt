@@ -151,6 +151,7 @@ class HttpKeycloakAdminClientTest {
     }
 
     @Test
+    @Suppress("StringShouldBeRawString") // Escaped JSON fragments avoid quadruple quotes
     fun `createUser returns id parsed from Location header`() {
         // arrange
         server.stubFor(
@@ -239,6 +240,7 @@ class HttpKeycloakAdminClientTest {
     }
 
     @Test
+    @Suppress("StringShouldBeRawString") // Escaped JSON fragments avoid quadruple quotes
     fun `assignRealmRoles resolves roles and posts mapping`() {
         // arrange
         server.stubFor(

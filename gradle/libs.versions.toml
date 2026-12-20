@@ -1,13 +1,13 @@
 [versions]
-kotlin = "2.4.21"
-spring-boot = "4.2.0"
+kotlin = "2.5.0"
+spring-boot = "4.2.1"
 spring-dependency-management = "1.1.7"
 kover = "0.9.11"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.8"
 spring-dotenv = "5.1.0"
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 testcontainers = "2.0.5"
-springdoc = "3.2.1"
+springdoc = "3.3.0"
 axion-release = "1.21.5"
 
 [plugins]
@@ -51,5 +51,5 @@ testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-jun
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainers" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 detekt-ktlint = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
-spring-dotenv = { module = "me.paulschwarz:springboot3-dotenv", version.ref = "spring-dotenv" }
+spring-dotenv = { module = "me.paulschwarz:springboot4-dotenv", version.ref = "spring-dotenv" }
 wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }

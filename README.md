@@ -22,7 +22,7 @@ Used in production to manage invitations for an admin panel with dozens of users
 ## Requirements
 
 - JDK on `PATH` or configured through `JAVA_HOME`
-- Make and Bun for repository tooling
+- Make
 - Docker
 - Docker Compose plugin
 
@@ -32,7 +32,7 @@ Gradle downloads the JDK configured in `build.gradle.kts` automatically if it is
 
 1. Create `.env` for local development if needed.
 
-   ```sh
+   ```bash
    if [ ! -e .env ] && [ ! -L .env ]; then
      (umask 077 && cp .env.example.local .env)
    fi
@@ -41,7 +41,6 @@ Gradle downloads the JDK configured in `build.gradle.kts` automatically if it is
 2. Replace placeholders, especially `KEYCLOAK_URL`, `KEYCLOAK_CLIENT_SECRET`, `INVITE_TOKEN_SECRET`,
    and `INVITE_PUBLIC_BASE_URL`.
 3. Run `make run-local`.
-4. Run `make test` for tests or `make check` for the full lint/test/coverage gate.
 
 ## Invite flow
 
@@ -88,7 +87,7 @@ Both run targets reuse `.env`. When switching between them with the bundled data
 
 `invite.realms` controls realms shown in the admin UI. Default roles can be set with env variables:
 
-```bash
+```env
 INVITE_REALMS_MASTER_ROLES_0=invite-admin
 INVITE_REALMS_MASTER_ROLES_1=another-role
 INVITE_REALMS_PARTNERS_ROLES_0=partner-user
@@ -97,7 +96,7 @@ INVITE_REALMS_PARTNERS_ROLES_0=partner-user
 Mail is enabled by setting `SPRING_MAIL_HOST` and related `SPRING_MAIL_*` variables. `MAIL_FROM`
 sets the optional sender address. API docs and Swagger UI are disabled by default; enable them with:
 
-```bash
+```env
 SPRINGDOC_API_DOCS_ENABLED=true
 SPRINGDOC_SWAGGER_UI_ENABLED=true
 ```
@@ -120,21 +119,19 @@ Missing service-account roles result in 403 errors when listing roles or creatin
 
 ## Development
 
-CI keeps test, coverage, and Detekt reports in the `reports` artifact for 14 days.
+Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
 
-- `bunx lefthook install` installs git hooks.
-- `make run-local` starts PostgreSQL with Docker Compose and runs Spring Boot.
-- `make test` runs tests.
-- `make lint` runs formatting checks and Detekt.
-- `make lint-fix` applies formatting and Detekt fixes.
-- `make check-config` validates the Docker Compose model without resolving environment values.
-- `make check` runs the full local gate.
-- `make check-fix` runs the full gate with automatic fixes.
-- GitHub Dependabot alerts report dependency vulnerabilities.
-- `make build-image` builds `hu553in/invites-keycloak:local`.
-- `make run-docker-rebuild` builds the image and starts the Docker Compose stack.
-- `make run-docker` starts the stack with an existing local image.
-- `make stop-docker` stops it.
+```bash
+lefthook install
+make check
+```
+
+Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
+(`make check-static-fix`) for offline static checks.
+
+- `make build-image` builds `hu553in/invites-keycloak:local`
+- `make run-docker` starts the Compose stack (`make run-docker-rebuild` rebuilds first)
+- `make stop-docker` stops the stack
 
 ## Routes
 
@@ -159,8 +156,8 @@ Manual CI runs check the image by default. Set `publish` when dispatching CI on 
 publish the image. A publishing run on a tag also creates a GitHub release.
 
 The `sha-*` tag identifies the source commit; rebuilding that commit can replace the tagged image.
-Pin the image by its `@sha256:...` digest when an immutable reference is required. The `latest` tag
-is updated only after the published image passes the blocking Trivy scan.
+Pin the image by its `@sha256:...` digest when an immutable reference is required. Images are pushed
+only after passing the blocking Trivy scan.
 
 Run a release helper on `main`. It runs all local checks, then creates and pushes the release tag to
 `origin`. The tag starts the publishing workflow.
@@ -183,12 +180,12 @@ Deployment steps:
 
 ## Tech stack
 
-See exact versions in `gradle/libs.versions.toml`, temporary security overrides in
-`gradle.properties`, and service wiring in `compose.yaml`.
-
 - Java, Kotlin, Gradle, Spring Boot
 - PostgreSQL, Flyway, Spring Data JPA
 - Spring Security OAuth2 Client, Thymeleaf
-- WebClient for Keycloak Admin REST API
-- Micrometer, Prometheus, optional OTLP tracing
+- WebClient, Micrometer, Prometheus, optional OTLP tracing
 - Detekt, Kover, Testcontainers, WireMock
+
+## License
+
+[MIT](LICENSE)

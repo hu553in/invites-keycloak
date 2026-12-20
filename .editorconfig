@@ -11,6 +11,9 @@ indent_style = space
 [*.{kt,kts}]
 indent_size = 4
 
+[*.sql]
+indent_size = 4
+
 [Makefile]
 indent_size = 4
 tab_width = 4

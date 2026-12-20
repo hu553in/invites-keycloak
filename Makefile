@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := check
 
-ACTIONLINT := bunx --minimum-release-age 259200 github-actionlint
+SHELL := /bin/bash -euo pipefail
 
 .PHONY: lint
 lint:
@@ -12,21 +12,26 @@ lint-fix:
 	bun fmt
 	./gradlew detekt -PdetektAutoCorrect
 
-.PHONY: check-hooks
-check-hooks:
-	bunx --minimum-release-age 259200 lefthook validate
-
-.PHONY: check-workflows
-check-workflows:
-	$(ACTIONLINT)
-
 .PHONY: check-config
 check-config:
 	docker compose --env-file /dev/null -f compose.yaml config --quiet --no-interpolate --no-env-resolution
 
-.PHONY: check
-check: check-hooks check-workflows check-config
+.PHONY: check-repo
+check-repo:
 	bun fmt --check
+	lefthook validate
+	actionlint
+
+.PHONY: check-static
+check-static: check-config check-repo
+	./gradlew detekt
+
+.PHONY: check-static-fix
+check-static-fix: lint-fix
+	$(MAKE) check-static
+
+.PHONY: check
+check: check-config check-repo
 	./gradlew check
 
 .PHONY: check-fix
@@ -56,18 +61,6 @@ run-docker-rebuild: build-image
 .PHONY: stop-docker
 stop-docker:
 	docker compose down
-
-.PHONY: restart-docker
-restart-docker: stop-docker
-	$(MAKE) run-docker
-
-.PHONY: restart-docker-rebuild
-restart-docker-rebuild: stop-docker
-	$(MAKE) run-docker-rebuild
-
-.PHONY: logs-docker
-logs-docker:
-	docker compose logs -f app
 
 .PHONY: run-local
 run-local:

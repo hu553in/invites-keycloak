@@ -18,28 +18,71 @@ concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' &&
     !inputs.publish && '-check' || '' }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GRADLE_OPTS: >-
+    -Dorg.gradle.daemon=false '-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m
+    -Dfile.encoding=UTF-8'
 
 jobs:
   check:
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-    uses: hu553in/repo-ops/.github/workflows/check-gradle.yml@main
-    with:
-      java_version: '26'
-      gradle_jvmargs: -Xmx2g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
-      image_ref: invites-keycloak:check
-      build_publish_refs: >-
-        ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && (github.ref ==
-        'refs/heads/main' || github.ref_type == 'tag') }}
+    env:
+      BUILD_IMAGE: >-
+        ${{ (github.ref_type != 'tag' && github.ref != 'refs/heads/main') || (github.event_name ==
+        'workflow_dispatch' && !inputs.publish) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: hu553in/repo-ops/.github/actions/setup-tools@main
+        with:
+          lefthook: 'true'
+      - run: make check
+      - if: env.BUILD_IMAGE == 'true'
+        run: ./gradlew bootBuildImage --imageName=invites-keycloak:check
+      - if: env.BUILD_IMAGE == 'true'
+        uses: hu553in/repo-ops/.github/actions/scan-docker@main
+        with:
+          image-ref: invites-keycloak:check
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            build/reports/tests/test
+            build/test-results/test
+            build/reports/kover
+            build/reports/detekt
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
 
   dependency-submission:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    uses: hu553in/repo-ops/.github/workflows/submit-gradle-dependencies.yml@main
-    with:
-      java_version: '26'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - uses: gradle/actions/dependency-submission@v6
 
   publish:
     needs: check
@@ -61,16 +104,12 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '26'
+          java-version-file: .tool-versions
       - uses: gradle/actions/setup-gradle@v6
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
       - id: vars
+        name: Resolve image tag
         run: |
-          echo "image=ghcr.io/$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           else
@@ -80,7 +119,16 @@ jobs:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
         run: ./gradlew bootBuildImage --imageName="$IMAGE:$TAG"
+      - uses: hu553in/repo-ops/.github/actions/scan-docker@main
+        with:
+          image-ref: ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
       - id: push
+        name: Push image and capture digest
         env:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
@@ -88,10 +136,8 @@ jobs:
           docker push "$IMAGE:$TAG"
           digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - uses: hu553in/repo-ops/.github/actions/scan-docker@main
-        with:
-          image-ref: ${{ steps.vars.outputs.image }}@${{ steps.push.outputs.digest }}
       - if: github.ref == 'refs/heads/main'
+        name: Tag and push latest image
         env:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
@@ -101,14 +147,22 @@ jobs:
 
   attest:
     needs: publish
+    runs-on: ubuntu-latest
     permissions:
       attestations: write
       id-token: write
       packages: write
-    uses: hu553in/repo-ops/.github/workflows/attest-docker.yml@main
-    with:
-      image: ${{ needs.publish.outputs.image }}
-      digest: ${{ needs.publish.outputs.digest }}
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: actions/attest@v4
+        with:
+          subject-name: ${{ needs.publish.outputs.image }}
+          subject-digest: ${{ needs.publish.outputs.digest }}
+          push-to-registry: true
 
   release:
     needs: [publish, attest]

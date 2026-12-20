@@ -38,6 +38,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+      start_period: 30s
+      start_interval: 1s
     volumes:
       - invites_keycloak_db_data:/var/lib/postgresql
 

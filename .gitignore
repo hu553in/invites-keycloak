@@ -9,7 +9,6 @@ build/
 *.iml
 *.ipr
 *.hprof
-out/
 .env*
 !.env.example
 !.env.example.*

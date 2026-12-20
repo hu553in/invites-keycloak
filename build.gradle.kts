@@ -68,7 +68,7 @@ dependencies {
 }
 
 kotlin {
-    jvmToolchain(26)
+    jvmToolchain(27)
     compilerOptions {
         freeCompilerArgs.addAll("-Xjsr305=strict")
     }
@@ -125,7 +125,7 @@ kover {
 
 tasks.named<BootBuildImage>("bootBuildImage") {
     builder.set(
-        "docker.io/paketobuildpacks/builder-noble-java-tiny:0.0.221"
+        "docker.io/paketobuildpacks/builder-noble-java-tiny:0.0.245"
     )
     imagePlatform.set("linux/amd64")
     environment.put("BP_HEALTH_CHECKER_ENABLED", "true")
@@ -140,8 +140,8 @@ tasks.named<BootBuildImage>("bootBuildImage") {
     buildpacks.set(
         listOf(
             "urn:cnb:builder:paketo-buildpacks/java",
-            "docker.io/paketobuildpacks/health-checker:2.14.4",
-            "docker.io/paketobuildpacks/image-labels:4.14.8"
+            "docker.io/paketobuildpacks/health-checker:2.14.6",
+            "docker.io/paketobuildpacks/image-labels:4.14.9"
         )
     )
 }
