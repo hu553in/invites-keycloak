@@ -162,8 +162,13 @@ The `sha-*` tag identifies the source commit; rebuilding that commit can replace
 Pin the image by its `@sha256:...` digest when an immutable reference is required. Images are pushed
 only after passing the blocking Trivy scan.
 
-Run a release helper on `main`. It runs all local checks, then creates and pushes the release tag to
-`origin`. The tag starts the publishing workflow.
+For releases, CI uses the tag without the leading `v` as the version in the JAR and image metadata.
+Other builds default to `SNAPSHOT`.
+
+Install a version of [Node.js](https://github.com/release-it/release-it/blob/main/package.json) that
+`release-it` supports. Run a release helper from a clean `main` checkout tracking `origin/main`.
+`release-it` runs `make check`, tags the current commit, and runs `git push --follow-tags`. This
+also pushes any local commits on `main`. The tag starts the publishing workflow.
 
 ```bash
 make release-patch

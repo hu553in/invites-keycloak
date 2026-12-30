@@ -1,0 +1,11 @@
+git:
+  requireBranch: main
+  requireCommits: true
+  commit: false
+  tagName: 'v${version}'
+  tagAnnotation: 'v${version}'
+
+npm: false
+
+hooks:
+  before:release: make check

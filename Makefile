@@ -2,6 +2,8 @@
 
 SHELL := /bin/bash -euo pipefail
 
+RELEASE_IT := bunx --minimum-release-age 3d release-it
+
 .PHONY: lint
 lint:
 	bun fmt --check
@@ -71,13 +73,13 @@ run-local:
 	./gradlew bootRun
 
 .PHONY: release-patch
-release-patch: check
-	./gradlew release -Prelease.versionIncrementer=incrementPatch
+release-patch:
+	$(RELEASE_IT) patch
 
 .PHONY: release-minor
-release-minor: check
-	./gradlew release -Prelease.versionIncrementer=incrementMinor
+release-minor:
+	$(RELEASE_IT) minor
 
 .PHONY: release-major
-release-major: check
-	./gradlew release -Prelease.versionIncrementer=incrementMajor
+release-major:
+	$(RELEASE_IT) major

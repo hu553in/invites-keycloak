@@ -10,23 +10,10 @@ plugins {
     alias(libs.plugins.kotlin.jpa)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
-    alias(libs.plugins.axion.release)
 }
 
 group = "com.github.hu553in"
-version = scmVersion.version
 description = "Spring Boot service for issuing and consuming invitation links for Keycloak."
-
-scmVersion {
-    sanitizeVersion = true
-    checks {
-        uncommittedChanges.set(true)
-        aheadOfRemote.set(true)
-        snapshotDependencies.set(true)
-    }
-    releaseBranchNames.set(setOf("main"))
-    releaseOnlyOnReleaseBranches = true
-}
 
 dependencies {
     implementation(libs.spring.boot.starter.actuator)
