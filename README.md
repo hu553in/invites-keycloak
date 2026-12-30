@@ -14,14 +14,14 @@ Used in production to manage invitations for an admin panel with dozens of users
 - Admin UI for creating, resending, revoking, and deleting invites
 - Invite status tracking: active, expired, overused, or revoked
 - Daily cleanup of expired invites after the configured retention period
-- Public invite confirmation page with no `GET` side effects
+- Opening the confirmation page does not redeem the invite or create an account
 - CSRF-protected redeem flow with one-time confirmation challenge
 - Failure-safe Keycloak provisioning with compensating user deletion
 - Localized UI and mail text via `APP_LOCALE` and message bundles
 
 ## Requirements
 
-- JDK on `PATH` or configured through `JAVA_HOME`
+- JDK 17 or newer on `PATH` or configured through `JAVA_HOME` to start Gradle
 - Make
 - Docker
 - Docker Compose plugin
@@ -41,18 +41,6 @@ Gradle downloads the JDK configured in `build.gradle.kts` automatically if it is
 2. Replace placeholders, especially `KEYCLOAK_URL`, `KEYCLOAK_CLIENT_SECRET`, `INVITE_TOKEN_SECRET`,
    and `INVITE_PUBLIC_BASE_URL`.
 3. Run `make run-local`.
-
-## Invite flow
-
-- `GET /invite/{realm}/{token}` validates the token and renders a confirmation page.
-- `POST /invite/{realm}/{token}` redeems the invite, creates the user, assigns realm roles, sends
-  the required-actions email, marks the invite as used, and redirects to `/invite/success`.
-- `POST` requires a valid CSRF token and a one-time confirmation challenge from the latest `GET`
-  page in the current browser session.
-- Confirmation challenges expire after 10 minutes and are stored in the server-side HTTP session.
-  For multi-instance deployments, use sticky sessions or shared session state.
-- If provisioning fails after user creation, the service deletes the created Keycloak user.
-  Permanent Keycloak/configuration errors revoke the invite; transient errors leave it retryable.
 
 ## Configuration
 
@@ -117,21 +105,17 @@ SPRINGDOC_SWAGGER_UI_ENABLED=true
 
 Missing service-account roles result in 403 errors when listing roles or creating users.
 
-## Development
+## Invite flow
 
-Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
-
-```bash
-lefthook install
-make check
-```
-
-Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
-(`make check-static-fix`) for offline static checks.
-
-- `make build-image` builds `hu553in/invites-keycloak:local`
-- `make run-docker` starts the Compose stack (`make run-docker-rebuild` rebuilds first)
-- `make stop-docker` stops the stack
+- `GET /invite/{realm}/{token}` validates the token and renders a confirmation page.
+- `POST /invite/{realm}/{token}` redeems the invite, creates the user, assigns realm roles, sends
+  the required-actions email, marks the invite as used, and redirects to `/invite/success`.
+- `POST` requires a valid CSRF token and a one-time confirmation challenge from the latest `GET`
+  page in the current browser session.
+- Confirmation challenges expire after 10 minutes and are stored in the server-side HTTP session.
+  For multi-instance deployments, use sticky sessions or shared session state.
+- If provisioning fails after user creation, the service tries to delete the new Keycloak user. A
+  Keycloak 4xx response (including 429) revokes the invite. A 5xx response leaves it retryable.
 
 ## Routes
 
@@ -145,15 +129,34 @@ Run `make check-fix` to apply supported fixes before the full check, or `make ch
 Reverse proxies must send `Host`, `X-Forwarded-Proto`, `X-Forwarded-Port`, and `X-Forwarded-For`
 because the app uses forwarded headers for OAuth redirects.
 
+## Development
+
+Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+
+```bash
+lefthook install
+make check
+```
+
+Run `make check-fix` to apply supported fixes before the full check. For static checks only, use
+`make check-static` or `make check-static-fix`.
+
+For Docker, copy `.env.example.docker` to `.env` if needed and configure Keycloak and the database
+before starting the stack. Run `make run-docker-rebuild` to build the Linux AMD64 image and start
+Compose. `make run-docker` reuses the local image. Run `make build-image` to rebuild
+`hu553in/invites-keycloak:local` separately or `make stop-docker` to stop the stack.
+
 ## Deployment
 
 CI publishes `ghcr.io/hu553in/invites-keycloak`:
 
 - `latest` and `sha-*` tags on pushes to `main`
-- git tag name on tags matching `v*.*.*`
+- the Git tag on version tags such as `v1.2.3` or `v1.2.3-rc.1` (maximum 128 characters, no build
+  metadata)
 
-Manual CI runs check the image by default. Set `publish` when dispatching CI on `main` or a tag to
-publish the image. A publishing run on a tag also creates a GitHub release.
+Manual CI runs check the image by default. Set `publish` when dispatching CI on `main` or a version
+tag to publish the image. A publishing run on a tag also creates a GitHub release. Tags such as
+`v1.2.3-rc.1` create prereleases.
 
 The `sha-*` tag identifies the source commit; rebuilding that commit can replace the tagged image.
 Pin the image by its `@sha256:...` digest when an immutable reference is required. Images are pushed

@@ -106,15 +106,31 @@ jobs:
           distribution: temurin
           java-version-file: .tool-versions
       - uses: gradle/actions/setup-gradle@v6
-      - id: vars
-        name: Resolve image tag
+      - name: Resolve image tag
+        id: vars
         run: |
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            if [[ "$GITHUB_REF_NAME" == *+* || ${#GITHUB_REF_NAME} -gt 128 ]]; then
+              echo "::error::Expected a Docker-compatible release tag such as v1.2.3 or v1.2.3-rc.1"
+              exit 1
+            fi
             echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           else
             echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
+      - id: release-notes
+        if: github.ref_type == 'tag'
+        uses: hu553in/repo-ops/.github/actions/release-notes@main
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes.md
+          path: ${{ steps.release-notes.outputs.changelog }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+          archive: false
       - env:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
@@ -127,8 +143,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - id: push
-        name: Push image and capture digest
+      - name: Push image and capture digest
+        id: push
         env:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
@@ -136,8 +152,8 @@ jobs:
           docker push "$IMAGE:$TAG"
           digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - if: github.ref == 'refs/heads/main'
-        name: Tag and push latest image
+      - name: Tag and push latest image
+        if: github.ref == 'refs/heads/main'
         env:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
@@ -171,12 +187,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: release-notes
-        uses: hu553in/repo-ops/.github/actions/release-notes@main
+          name: release-notes.md
+          skip-decompress: true
       - uses: softprops/action-gh-release@v3
         with:
-          body_path: ${{ steps.release-notes.outputs.changelog }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}

@@ -91,6 +91,7 @@ tasks.withType<Jar>().configureEach {
 }
 
 detekt {
+    source.from("build.gradle.kts", "settings.gradle.kts")
     buildUponDefaultConfig = true
     parallel = true
     autoCorrect = project.hasProperty("detektAutoCorrect")
@@ -125,7 +126,7 @@ kover {
 
 tasks.named<BootBuildImage>("bootBuildImage") {
     builder.set(
-        "docker.io/paketobuildpacks/builder-noble-java-tiny:0.0.245"
+        "docker.io/paketobuildpacks/builder-noble-java-tiny:0.0.251",
     )
     imagePlatform.set("linux/amd64")
     environment.put("BP_HEALTH_CHECKER_ENABLED", "true")
@@ -141,7 +142,7 @@ tasks.named<BootBuildImage>("bootBuildImage") {
         listOf(
             "urn:cnb:builder:paketo-buildpacks/java",
             "docker.io/paketobuildpacks/health-checker:2.14.6",
-            "docker.io/paketobuildpacks/image-labels:4.14.9"
-        )
+            "docker.io/paketobuildpacks/image-labels:4.14.9",
+        ),
     )
 }
