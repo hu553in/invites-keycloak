@@ -2,6 +2,7 @@ git:
   requireBranch: main
   requireCommits: true
   commit: false
+  tagMatch: 'v*.*.*'
   tagName: 'v${version}'
   tagAnnotation: 'v${version}'
 
