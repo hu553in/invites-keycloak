@@ -131,7 +131,7 @@ because the app uses forwarded headers for OAuth redirects.
 
 ## Development
 
-Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+Requires Make, Bun, `lefthook`, `actionlint`, `shellcheck`, and `cog`.
 
 ```bash
 lefthook install
@@ -150,7 +150,7 @@ Compose. `make run-docker` reuses the local image. Run `make build-image` to reb
 
 CI publishes `ghcr.io/hu553in/invites-keycloak`:
 
-- `latest` and `sha-*` tags on pushes to `main`
+- `sha-*` on pushes to `main`, plus `latest` if the commit is still the head of `main`
 - the Git tag on version tags such as `v1.2.3` or `v1.2.3-rc.1` (maximum 128 characters, no build
   metadata)
 
@@ -168,7 +168,8 @@ Other builds default to `SNAPSHOT`.
 Install a version of [Node.js](https://github.com/release-it/release-it/blob/main/package.json) that
 `release-it` supports. Run a release helper from a clean `main` checkout tracking `origin/main`.
 `release-it` runs `make check`, tags the current commit, and runs `git push --follow-tags`. This
-also pushes any local commits on `main`. The tag starts the publishing workflow.
+also pushes any local commits on `main`, which must have verified signatures. You need permission to
+create `v*` tags. The tag starts the publishing workflow.
 
 ```bash
 make release-patch

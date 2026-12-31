@@ -153,8 +153,11 @@ jobs:
           docker push "$IMAGE:$TAG"
           digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - name: Tag and push latest image
+      - id: branch
+        uses: hu553in/repo-ops/.github/actions/branch-head@main
         if: github.ref == 'refs/heads/main'
+      - name: Tag and push latest image
+        if: steps.branch.outputs.sha == github.sha
         env:
           IMAGE: ${{ steps.vars.outputs.image }}
           TAG: ${{ steps.vars.outputs.tag }}
