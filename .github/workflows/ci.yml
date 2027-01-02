@@ -49,6 +49,8 @@ jobs:
       - uses: hu553in/repo-ops/.github/actions/setup-tools@main
         with:
           lefthook: 'true'
+          squawk: 'true'
+          trivy: 'true'
       - run: make check
       - if: env.BUILD_IMAGE == 'true'
         run: ./gradlew bootBuildImage --imageName=invites-keycloak:check
@@ -70,7 +72,9 @@ jobs:
           retention-days: 14
 
   dependency-submission:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name ==
+      'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     permissions:
       contents: write

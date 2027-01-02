@@ -8,6 +8,7 @@ import org.springframework.boot.runApplication
 class InvitesKeycloakApplication
 
 fun main(args: Array<String>) {
+    // Spring Boot runApplication requires a vararg spread for CLI args.
     @Suppress("SpreadOperator")
     runApplication<InvitesKeycloakApplication>(*args)
 }

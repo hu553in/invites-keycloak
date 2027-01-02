@@ -4,36 +4,43 @@ SHELL := /bin/bash -euo pipefail
 
 RELEASE_IT := bunx --minimum-release-age 3d release-it
 
+.PHONY: check-meta
+check-meta:
+	lefthook validate
+	actionlint
+
 .PHONY: lint
 lint:
 	bun fmt --check
-	./gradlew detekt
+	./gradlew detekt detektMain detektTest
 
 .PHONY: lint-fix
 lint-fix:
 	bun fmt
-	./gradlew detekt -PdetektAutoCorrect
+	./gradlew detekt detektMain detektTest -PdetektAutoCorrect
 
 .PHONY: check-config
 check-config:
 	docker compose --env-file /dev/null -f compose.yaml config --quiet --no-interpolate --no-env-resolution
 
-.PHONY: check-repo
-check-repo:
-	bun fmt --check
-	lefthook validate
-	actionlint
+.PHONY: check-migrations
+check-migrations:
+	squawk --no-error-on-unmatched-pattern 'src/main/resources/db/migration/*.sql' < /dev/null
+
+.PHONY: check-vulns
+check-vulns:
+	trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
 
 .PHONY: check-static
-check-static: check-config check-repo
-	./gradlew detekt
+check-static: lint check-config check-migrations check-meta
 
 .PHONY: check-static-fix
 check-static-fix: lint-fix
 	$(MAKE) check-static
 
 .PHONY: check
-check: check-config check-repo
+check: check-config check-migrations check-meta check-vulns
+	bun fmt --check
 	./gradlew check
 
 .PHONY: check-fix

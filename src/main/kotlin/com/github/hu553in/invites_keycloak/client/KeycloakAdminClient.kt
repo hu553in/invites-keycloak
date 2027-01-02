@@ -492,6 +492,7 @@ class HttpKeycloakAdminClient(
         val refreshed = try {
             readCachedToken(allowWithinSkew = false)?.value ?: fetchAndCacheAccessToken()
         } catch (
+            // Fall back to a still-usable cached token on refresh error.
             @Suppress("TooGenericExceptionCaught")
             e: Exception,
         ) {
@@ -518,6 +519,7 @@ class HttpKeycloakAdminClient(
                 .log { "Refreshing Keycloak access token" }
             readCachedToken(allowWithinSkew = false)?.value ?: fetchAndCacheAccessToken()
         } catch (
+            // Clear cached token before rethrowing any refresh error.
             @Suppress("TooGenericExceptionCaught")
             e: Exception,
         ) {

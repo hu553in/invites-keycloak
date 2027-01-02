@@ -357,7 +357,12 @@ class SecurityConfigTest(private val mockMvc: MockMvc, private val clock: Clock)
         val nonce = uri.queryParams.getFirst("nonce")!!.decode()
 
         val cookies = authorize.response.cookies
-        return AuthorizationContext(session, state, nonce, cookies.toList())
+        return AuthorizationContext(
+            session = session,
+            state = state,
+            nonce = nonce,
+            cookies = cookies.toList(),
+        )
     }
 
     private fun loginWithRoles(roles: Set<String>): AuthenticatedContext {

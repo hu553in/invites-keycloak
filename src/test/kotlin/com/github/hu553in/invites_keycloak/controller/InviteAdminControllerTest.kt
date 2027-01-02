@@ -332,12 +332,12 @@ class InviteAdminControllerTest(
         given(keycloakAdminClient.listRealmRoles("master")).willReturn(listOf("default-admin"))
         BDDMockito.`when`(
             inviteService.createInvite(
-                BDDMockito.anyString(),
-                BDDMockito.anyString(),
-                BDDMockito.any(Instant::class.java),
-                BDDMockito.anyInt(),
-                BDDMockito.anySet(),
-                BDDMockito.anyString(),
+                realm = BDDMockito.anyString(),
+                email = BDDMockito.anyString(),
+                expiresAt = BDDMockito.any(Instant::class.java),
+                maxUses = BDDMockito.anyInt(),
+                roles = BDDMockito.anySet(),
+                createdBy = BDDMockito.anyString(),
             ),
         ).thenThrow(ActiveInviteExistsException("master", "admin@example.com"))
 

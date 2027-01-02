@@ -70,7 +70,7 @@ class SecurityConfig(private val keycloakProps: KeycloakProps) {
         val allRoles = authorities.flatMap { a ->
             when (a) {
                 is OidcUserAuthority -> extractRoles(a.idToken.claims, keycloakProps.clientId) +
-                    (a.userInfo?.claims?.let { extractRoles(it, keycloakProps.clientId) } ?: emptySet())
+                    a.userInfo?.claims?.let { extractRoles(it, keycloakProps.clientId) }.orEmpty()
 
                 is OAuth2UserAuthority -> extractRoles(a.attributes, keycloakProps.clientId)
 

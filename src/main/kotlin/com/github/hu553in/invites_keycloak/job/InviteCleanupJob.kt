@@ -47,6 +47,7 @@ class InviteCleanupJob(
                         .log { "Invite cleanup job finished with no deletions" }
                 }
             } catch (
+                // Log scheduled cleanup failure before rethrowing.
                 @Suppress("TooGenericExceptionCaught")
                 e: Exception,
             ) {

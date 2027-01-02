@@ -51,7 +51,7 @@ import java.util.concurrent.TimeUnit
     TestClientRegistrationRepositoryConfig::class,
     InvitePublicControllerTest.TestConfig::class,
 )
-@Suppress("LargeClass")
+@Suppress("LargeClass") // Consolidates MockMvc slice tests for public invite redemption flows.
 class InvitePublicControllerTest {
 
     @Autowired

@@ -82,7 +82,12 @@ class MailServiceTest {
             null
         }.given(sender).send(any(MimeMessagePreparator::class.java))
 
-        val svc = MailService(objectProvider(sender), templateEngine, MailProps(), messageSource)
+        val svc = MailService(
+            senderProvider = objectProvider(sender),
+            templateEngine = templateEngine,
+            mailProps = MailProps(),
+            messageSource = messageSource,
+        )
         val data = InviteMailData(
             inviteId = UUID.fromString("00000000-0000-0000-0000-000000000001"),
             realm = "master",
@@ -114,7 +119,12 @@ class MailServiceTest {
     @Test
     fun `sendInviteEmail skips when sender missing`() {
         // arrange
-        val svc = MailService(objectProvider(null), templateEngine, MailProps(), messageSource)
+        val svc = MailService(
+            senderProvider = objectProvider(null),
+            templateEngine = templateEngine,
+            mailProps = MailProps(),
+            messageSource = messageSource,
+        )
 
         val data = InviteMailData(
             inviteId = null,
@@ -141,7 +151,12 @@ class MailServiceTest {
         val sender = BDDMockito.mock(JavaMailSender::class.java)
         willThrow(MailSendException("boom")).given(sender).send(any(MimeMessagePreparator::class.java))
 
-        val svc = MailService(objectProvider(sender), templateEngine, MailProps(), messageSource)
+        val svc = MailService(
+            senderProvider = objectProvider(sender),
+            templateEngine = templateEngine,
+            mailProps = MailProps(),
+            messageSource = messageSource,
+        )
         val data = InviteMailData(
             inviteId = UUID.fromString("00000000-0000-0000-0000-000000000001"),
             realm = "master",
@@ -172,7 +187,12 @@ class MailServiceTest {
             null
         }.given(sender).send(any(MimeMessagePreparator::class.java))
 
-        val svc = MailService(objectProvider(sender), templateEngine, MailProps(), messageSource)
+        val svc = MailService(
+            senderProvider = objectProvider(sender),
+            templateEngine = templateEngine,
+            mailProps = MailProps(),
+            messageSource = messageSource,
+        )
         val data = InviteMailData(
             inviteId = UUID.fromString("00000000-0000-0000-0000-000000000001"),
             realm = "master",
@@ -203,10 +223,10 @@ class MailServiceTest {
         }.given(sender).send(any(MimeMessagePreparator::class.java))
 
         val svc = MailService(
-            objectProvider(sender),
-            templateEngine,
-            MailProps(subjectTemplate = "Invitation to %q"),
-            messageSource,
+            senderProvider = objectProvider(sender),
+            templateEngine = templateEngine,
+            mailProps = MailProps(subjectTemplate = "Invitation to %q"),
+            messageSource = messageSource,
         )
         val data = InviteMailData(
             inviteId = UUID.fromString("00000000-0000-0000-0000-000000000001"),

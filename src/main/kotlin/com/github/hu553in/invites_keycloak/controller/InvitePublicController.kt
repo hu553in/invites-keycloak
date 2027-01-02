@@ -64,7 +64,7 @@ class InvitePublicController(
 
     @GetMapping("/success")
     @Operation(summary = "Render invite success page")
-    @Suppress("FunctionOnlyReturningConstant")
+    @Suppress("FunctionOnlyReturningConstant") // Spring MVC endpoint returns a static Thymeleaf view name.
     fun redeemSuccess(): String = "public/account_created"
 
     @GetMapping("/{realm}/{token}", "/{realm}/{token}/")
@@ -86,7 +86,12 @@ class InvitePublicController(
         val invite = inviteService.validateToken(normalizedRealm, normalizedToken)
         val inviteId = checkNotNull(invite.id) { "Null invite id is received from db for realm $realm" }
         val challenge = issueChallenge(session, inviteId, normalizedRealm)
-            ?: return handleConfirmationInProgress(normalizedRealm, model, resp, locale)
+            ?: return handleConfirmationInProgress(
+                realm = normalizedRealm,
+                model = model,
+                resp = resp,
+                locale = locale,
+            )
 
         resp.setHeader(HttpHeaders.CACHE_CONTROL, "no-store, no-cache, max-age=0")
         resp.setHeader(HttpHeaders.PRAGMA, "no-cache")
@@ -115,11 +120,11 @@ class InvitePublicController(
 
         if (normalizedChallenge.isBlank()) {
             return handleInvalidChallenge(
-                normalizedRealm,
-                "Invite redeem request is missing confirmation challenge",
-                model,
-                resp,
-                locale,
+                realm = normalizedRealm,
+                logMessage = "Invite redeem request is missing confirmation challenge",
+                model = model,
+                resp = resp,
+                locale = locale,
             )
         }
 
@@ -145,11 +150,11 @@ class InvitePublicController(
     ): String {
         val challengeInviteId = consumeChallengeAndMarkInFlight(session, normalizedChallenge, normalizedRealm)
             ?: return handleInvalidChallenge(
-                normalizedRealm,
-                "Invite redeem confirmation challenge is invalid or already used",
-                model,
-                resp,
-                locale,
+                realm = normalizedRealm,
+                logMessage = "Invite redeem confirmation challenge is invalid or already used",
+                model = model,
+                resp = resp,
+                locale = locale,
             )
 
         return try {
@@ -179,11 +184,11 @@ class InvitePublicController(
 
         if (inviteId != challengeInviteId) {
             return handleInvalidChallenge(
-                normalizedRealm,
-                "Invite redeem confirmation challenge does not match invite",
-                model,
-                resp,
-                locale,
+                realm = normalizedRealm,
+                logMessage = "Invite redeem confirmation challenge does not match invite",
+                model = model,
+                resp = resp,
+                locale = locale,
             )
         }
 
@@ -192,9 +197,22 @@ class InvitePublicController(
             val userExists = keycloakAdminClient.userExists(normalizedRealm, email)
 
             if (userExists) {
-                handleExistingUser(inviteId, model, resp, locale)
+                handleExistingUser(
+                    inviteId = inviteId,
+                    model = model,
+                    resp = resp,
+                    locale = locale,
+                )
             } else {
-                redeemInvite(normalizedRealm, inviteId, email, invite.roles, model, resp, locale)
+                redeemInvite(
+                    realm = normalizedRealm,
+                    inviteId = inviteId,
+                    email = email,
+                    roles = invite.roles,
+                    model = model,
+                    resp = resp,
+                    locale = locale,
+                )
             }
         }
     }
@@ -261,7 +279,14 @@ class InvitePublicController(
             rollbackUser(realm, createdUserId)
             val keycloakStatus = keycloakStatusFrom(e)
             val shouldRevoke = shouldRevokeInvite(e)
-            val view = buildFailureView(shouldRevoke, inviteId, keycloakStatus, model, resp, locale)
+            val view = buildFailureView(
+                shouldRevoke = shouldRevoke,
+                inviteId = inviteId,
+                keycloakStatus = keycloakStatus,
+                model = model,
+                resp = resp,
+                locale = locale,
+            )
 
             log.dedupedEventForAppError(e, keycloakStatus = keycloakStatus)
                 .addKeyValue(INVITE_FLOW_SHOULD_REVOKE_KEY) { shouldRevoke }
@@ -491,12 +516,12 @@ class InvitePublicController(
     ): T = synchronized(this) {
         val now = clock.instant()
 
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // HttpSession stores erased attributes owned by this controller.
         val challenges = getAttribute(INVITE_REDEEM_CHALLENGES_SESSION_KEY)
             as? MutableMap<String, InviteRedeemChallenge>
             ?: linkedMapOf()
 
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // HttpSession stores erased attributes owned by this controller.
         val inFlight = getAttribute(INVITE_REDEEM_IN_FLIGHT_SESSION_KEY)
             as? MutableSet<InviteRedeemInFlight>
             ?: linkedSetOf()

@@ -1,0 +1,14 @@
+# Flyway runs each migration in a transaction.
+assume_in_transaction = true
+# Applied migrations are immutable, so only migrations added after this baseline are linted.
+excluded_paths = [
+  "src/main/resources/db/migration/V1__create_invite_table.sql",
+  "src/main/resources/db/migration/V2__add_revocation_audit_columns.sql",
+]
+excluded_rules = [
+  # This project keeps migrations transactional (assume_in_transaction = true), where CONCURRENTLY is disallowed.
+  "require-concurrent-index-creation",
+  "require-concurrent-index-deletion",
+  "require-concurrent-reindex",
+  "require-concurrent-partition-detach",
+]

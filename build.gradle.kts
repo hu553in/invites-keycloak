@@ -15,6 +15,10 @@ plugins {
 group = "com.github.hu553in"
 description = "Spring Boot service for issuing and consuming invitation links for Keycloak."
 
+configurations.matching { it.name == "runtimeClasspath" }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+
 dependencies {
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.data.jpa)
@@ -83,6 +87,10 @@ detekt {
     parallel = true
     autoCorrect = project.hasProperty("detektAutoCorrect")
     config.setFrom(files("$rootDir/config/detekt.yml"))
+}
+
+tasks.named("check") {
+    dependsOn("detektMain", "detektTest", "bootJar")
 }
 
 configurations.matching { it.name == "detekt" }.all {

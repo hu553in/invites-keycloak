@@ -14,9 +14,6 @@ Used in production to manage invitations for an admin panel with dozens of users
 - Admin UI for creating, resending, revoking, and deleting invites
 - Invite status tracking: active, expired, overused, or revoked
 - Daily cleanup of expired invites after the configured retention period
-- Opening the confirmation page does not redeem the invite or create an account
-- CSRF-protected redeem flow with one-time confirmation challenge
-- Failure-safe Keycloak provisioning with compensating user deletion
 - Localized UI and mail text via `APP_LOCALE` and message bundles
 
 ## Requirements
@@ -30,7 +27,7 @@ Gradle downloads the JDK configured in `build.gradle.kts` automatically if it is
 
 ## Setup
 
-1. Create `.env` for local development if needed.
+1. Create `.env` for local development.
 
    ```bash
    if [ ! -e .env ] && [ ! -L .env ]; then
@@ -44,8 +41,7 @@ Gradle downloads the JDK configured in `build.gradle.kts` automatically if it is
 
 ## Configuration
 
-Configuration is externalized through environment variables using Spring relaxed binding. Prefer
-`.env` files over editing `application.yml`; Docker Compose loads `.env` automatically.
+Configure the app through environment variables. Docker Compose and local runs read `.env`.
 
 Required values:
 
@@ -131,19 +127,20 @@ because the app uses forwarded headers for OAuth redirects.
 
 ## Development
 
-Requires Make, Bun, `lefthook`, `actionlint`, `shellcheck`, and `cog`.
+Checks also require Bun, `lefthook`, `actionlint`, `shellcheck`, `squawk`, and `trivy`.
 
 ```bash
-lefthook install
 make check
 ```
 
-Run `make check-fix` to apply supported fixes before the full check. For static checks only, use
-`make check-static` or `make check-static-fix`.
+Run `make check-static` to skip the vulnerability audit and tests. Append `-fix` to either target to
+apply fixes first. For optional Git hooks, install Cocogitto (`cog`) and run `lefthook install`. Run
+`./gradlew dependencies --write-locks` after updating Gradle dependencies to refresh
+`gradle.lockfile`.
 
-For Docker, copy `.env.example.docker` to `.env` if needed and configure Keycloak and the database
-before starting the stack. Run `make run-docker-rebuild` to build the Linux AMD64 image and start
-Compose. `make run-docker` reuses the local image. Run `make build-image` to rebuild
+For Docker, copy `.env.example.docker` to `.env` and fill in the Keycloak and database values before
+starting the stack. Run `make run-docker-rebuild` to build the Linux AMD64 image and start Compose.
+`make run-docker` reuses the local image. Run `make build-image` to rebuild
 `hu553in/invites-keycloak:local` separately or `make stop-docker` to stop the stack.
 
 ## Deployment
@@ -186,14 +183,6 @@ Deployment steps:
    docker compose pull && docker compose up -d --wait
    ```
 4. Verify `/actuator/health`.
-
-## Tech stack
-
-- Java, Kotlin, Gradle, Spring Boot
-- PostgreSQL, Flyway, Spring Data JPA
-- Spring Security OAuth2 Client, Thymeleaf
-- WebClient, Micrometer, Prometheus, optional OTLP tracing
-- Detekt, Kover, Testcontainers, WireMock
 
 ## License
 

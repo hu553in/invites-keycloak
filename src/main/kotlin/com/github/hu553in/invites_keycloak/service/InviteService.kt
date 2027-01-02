@@ -70,7 +70,7 @@ class InviteService(
         val normalizedRealm = normalizeString(realm, "realm must not be blank")
 
         val realmConfig = inviteProps.realms[normalizedRealm]
-        require(realmConfig != null) { "Realm $normalizedRealm is not configured for invite" }
+        requireNotNull(realmConfig) { "Realm $normalizedRealm is not configured for invite" }
 
         val now = clock.instant()
         val minExpiresAt = now.plus(inviteProps.expiry.min)
@@ -78,12 +78,7 @@ class InviteService(
 
         val normalizedEmail = normalizeString(email, "email must not be blank", true)
         return withInviteContextInMdc(inviteId = null, realm = normalizedRealm, email = normalizedEmail) {
-            val expiredRevoked = inviteRepository.revokeExpired(normalizedRealm, normalizedEmail, now, SYSTEM_USER_ID)
-            val overusedRevoked = inviteRepository.revokeOverused(normalizedRealm, normalizedEmail, now, SYSTEM_USER_ID)
-            log.atDebug()
-                .addKeyValue(INVITE_REVOKED_EXPIRED_COUNT_KEY) { expiredRevoked }
-                .addKeyValue(INVITE_REVOKED_OVERUSED_COUNT_KEY) { overusedRevoked }
-                .log { "Revoked stale invites before creating a new one" }
+            revokeStaleInvites(normalizedRealm, normalizedEmail, now)
 
             val targetExpiresAt = expiresAt ?: now.plus(inviteProps.expiry.default)
             require(!targetExpiresAt.isBefore(minExpiresAt) && !targetExpiresAt.isAfter(maxExpiresAt)) {
@@ -239,6 +234,25 @@ class InviteService(
             it
         }
         .orElseThrow { InviteNotFoundException(inviteId) }
+
+    private fun revokeStaleInvites(realm: String, email: String, now: Instant) {
+        val expiredRevoked = inviteRepository.revokeExpired(
+            realm = realm,
+            email = email,
+            now = now,
+            revokedBy = SYSTEM_USER_ID,
+        )
+        val overusedRevoked = inviteRepository.revokeOverused(
+            realm = realm,
+            email = email,
+            now = now,
+            revokedBy = SYSTEM_USER_ID,
+        )
+        log.atDebug()
+            .addKeyValue(INVITE_REVOKED_EXPIRED_COUNT_KEY) { expiredRevoked }
+            .addKeyValue(INVITE_REVOKED_OVERUSED_COUNT_KEY) { overusedRevoked }
+            .log { "Revoked stale invites before creating a new one" }
+    }
 
     private fun InviteEntity.isActive(now: Instant): Boolean = !revoked && !expiresAt.isBefore(now) && uses < maxUses
 

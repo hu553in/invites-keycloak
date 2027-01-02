@@ -44,6 +44,7 @@ class AccessLoggingFilter : OncePerRequestFilter() {
         try {
             filterChain.doFilter(request, response)
         } catch (
+            // Record failure for access log before rethrowing.
             @Suppress("TooGenericExceptionCaught")
             e: Throwable,
         ) {

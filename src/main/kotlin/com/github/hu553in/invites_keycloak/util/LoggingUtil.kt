@@ -81,7 +81,7 @@ const val SYSTEM_USER_ID = "system"
 fun <R : Any> R.logger(): Lazy<Logger> = lazy { LoggerFactory.getLogger(this.javaClass) }
 
 fun Authentication?.userIdOrSystem(): String {
-    val userId = (this?.name ?: "").trim()
+    val userId = this?.name.orEmpty().trim()
     if (userId.isNotBlank() && !userId.equals(ANONYMOUS_USER_ID, ignoreCase = true)) {
         return userId
     }

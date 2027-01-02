@@ -24,14 +24,9 @@ fun normalizeStrings(
     default: Set<String> = emptySet(),
     required: Boolean = true,
 ): Set<String> {
-    var normalized = strings
-        .map { it.trim() }
-        .filterTo(mutableSetOf()) { it.isNotBlank() }
-    if (normalized.isEmpty()) {
-        normalized = default
-            .map { it.trim() }
-            .filterTo(mutableSetOf()) { it.isNotBlank() }
-    }
+    fun clean(values: Set<String>): Set<String> = values.map { it.trim() }.filterTo(mutableSetOf()) { it.isNotBlank() }
+
+    val normalized = clean(strings).ifEmpty { clean(default) }
     if (required) {
         require(normalized.isNotEmpty()) { message }
     }

@@ -26,11 +26,6 @@ object InviteAdminFormSupport {
     ) {
         val configuredRoles = filteredConfiguredRoles(realm, inviteProps, allowedRoles)
 
-        if (!model.containsAttribute("inviteForm")) {
-            model.addAttribute("inviteForm", createDefaultForm(realm, inviteProps, rolesAvailable, configuredRoles))
-            return
-        }
-
         val attribute = model.getAttribute("inviteForm")
         if (attribute is InviteAdminController.InviteForm) {
             attribute.realm = realm
@@ -46,7 +41,15 @@ object InviteAdminFormSupport {
                 attribute.roles.clear()
             }
         } else {
-            model.addAttribute("inviteForm", createDefaultForm(realm, inviteProps, rolesAvailable, configuredRoles))
+            model.addAttribute(
+                "inviteForm",
+                createDefaultForm(
+                    realm = realm,
+                    inviteProps = inviteProps,
+                    rolesAvailable = rolesAvailable,
+                    configuredOverride = configuredRoles,
+                ),
+            )
         }
     }
 
@@ -116,7 +119,7 @@ object InviteAdminFormSupport {
             bindingResult.rejectValue(
                 "expiryMinutes",
                 MessageCodes.ErrorCode.ADMIN_EXPIRY_INVALID,
-                arrayOf(minMinutes, maxMinutes),
+                arrayOf<Any>(minMinutes, maxMinutes),
                 null,
             )
         }

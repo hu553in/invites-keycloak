@@ -80,7 +80,7 @@ class MailService(
             return messageSource.msg(MessageCodes.Mail.DEFAULT_INVITE_SUBJECT, locale, realm)
         }
 
-        return runCatching { template.format(realm) }
+        return runCatching { template.format(locale, realm) }
             .getOrElse {
                 log.atWarn()
                     .setCause(it)

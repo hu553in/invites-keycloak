@@ -103,29 +103,45 @@ class InviteAdminController(
         val validatedRealm = validateRealm(inviteForm.realm, inviteProps, bindingResult)
         val expiryDuration = validateExpiryMinutes(inviteForm.expiryMinutes, inviteProps, bindingResult)
         val rolesToUse = validatedRealm?.let { resolveRolesForSubmission(it, inviteForm.roles, bindingResult) }
-        val hasMissingInputs = listOf(validatedRealm, expiryDuration, rolesToUse).any { it == null }
 
-        if (bindingResult.hasErrors() || hasMissingInputs) {
-            return handleCreateInviteValidationFailure(inviteForm, model, validatedRealm, bindingResult)
+        val validInputs = validatedRealm != null && expiryDuration != null && rolesToUse != null
+        if (bindingResult.hasErrors() || !validInputs) {
+            return handleCreateInviteValidationFailure(
+                inviteForm = inviteForm,
+                model = model,
+                validatedRealm = validatedRealm,
+                bindingResult = bindingResult,
+            )
         }
 
         return try {
             createInviteAndRedirect(
-                realm = validatedRealm!!,
-                expiryDuration = expiryDuration!!,
-                rolesToUse = rolesToUse!!,
+                realm = validatedRealm,
+                expiryDuration = expiryDuration,
+                rolesToUse = rolesToUse,
                 inviteForm = inviteForm,
                 redirectAttributes = redirectAttributes,
                 authentication = authentication,
                 locale = locale,
             )
         } catch (e: ActiveInviteExistsException) {
-            handleDuplicateInvite(e, inviteForm, bindingResult, model)
+            handleDuplicateInvite(
+                e = e,
+                inviteForm = inviteForm,
+                bindingResult = bindingResult,
+                model = model,
+            )
         } catch (
+            // Map unexpected creation failures to a form error view.
             @Suppress("TooGenericExceptionCaught")
             e: Exception,
         ) {
-            handleCreateInviteError(e, inviteForm, bindingResult, model)
+            handleCreateInviteError(
+                e = e,
+                inviteForm = inviteForm,
+                bindingResult = bindingResult,
+                model = model,
+            )
         }
     }
 
@@ -175,7 +191,12 @@ class InviteAdminController(
             messageSource.msg(MessageCodes.Success.ADMIN_INVITE_CREATED, locale, created.invite.email),
         )
         redirectAttributes.addFlashAttribute("inviteLink", link)
-        applyMailFlash(mailStatus, created.invite.email, redirectAttributes, locale)
+        applyMailFlash(
+            status = mailStatus,
+            email = created.invite.email,
+            redirectAttributes = redirectAttributes,
+            locale = locale,
+        )
         withInviteContextInMdc(created.invite.id, created.invite.realm, created.invite.email) {
             log.atInfo()
                 .addKeyValue(MAIL_STATUS_KEY) { mailStatus.logValue() }
@@ -251,7 +272,12 @@ class InviteAdminController(
             }
             "redirect:/admin/invite"
         }.getOrElse {
-            logInviteAdminActionFailure(it, id, inviteContext, "Failed to revoke invite")
+            logInviteAdminActionFailure(
+                error = it,
+                inviteId = id,
+                inviteContext = inviteContext,
+                message = "Failed to revoke invite",
+            )
             redirectAttributes.addFlashAttribute(
                 "errorMessage",
                 messageSource.msg(MessageCodes.AdminError.REVOKE_INVITE_FAILED, locale),
@@ -280,7 +306,12 @@ class InviteAdminController(
             }
             "redirect:/admin/invite"
         }.getOrElse {
-            logInviteAdminActionFailure(it, id, inviteContext, "Failed to delete invite")
+            logInviteAdminActionFailure(
+                error = it,
+                inviteId = id,
+                inviteContext = inviteContext,
+                message = "Failed to delete invite",
+            )
             redirectAttributes.addFlashAttribute(
                 "errorMessage",
                 messageSource.msg(MessageCodes.AdminError.DELETE_INVITE_FAILED, locale),
@@ -315,7 +346,13 @@ class InviteAdminController(
             return "redirect:/admin/invite"
         }
 
-        return resendInviteInternal(id, expiryDuration, redirectAttributes, authentication, locale)
+        return resendInviteInternal(
+            id = id,
+            expiryDuration = expiryDuration,
+            redirectAttributes = redirectAttributes,
+            authentication = authentication,
+            locale = locale,
+        )
     }
 
     private fun resendInviteInternal(
@@ -332,7 +369,12 @@ class InviteAdminController(
             }
 
             withInviteContextInMdc(invite.id, invite.realm, invite.email) {
-                val allowedRoles = fetchAllowedRolesForResend(invite.realm, invite.roles, redirectAttributes, locale)
+                val allowedRoles = fetchAllowedRolesForResend(
+                    realm = invite.realm,
+                    roles = invite.roles,
+                    redirectAttributes = redirectAttributes,
+                    locale = locale,
+                )
                 when {
                     allowedRoles == null -> "redirect:/admin/invite"
 
@@ -354,7 +396,12 @@ class InviteAdminController(
                             messageSource.msg(MessageCodes.Success.ADMIN_INVITE_RESENT, locale, created.invite.email),
                         )
                         redirectAttributes.addFlashAttribute("inviteLink", link)
-                        applyMailFlash(mailStatus, created.invite.email, redirectAttributes, locale)
+                        applyMailFlash(
+                            status = mailStatus,
+                            email = created.invite.email,
+                            redirectAttributes = redirectAttributes,
+                            locale = locale,
+                        )
                         log.atInfo()
                             .addKeyValue(INVITE_CREATED_ID_KEY) { created.invite.id }
                             .addKeyValue(MAIL_STATUS_KEY) { mailStatus.logValue() }
@@ -364,7 +411,12 @@ class InviteAdminController(
                 }
             }
         }.getOrElse {
-            logInviteAdminActionFailure(it, id, inviteContext, "Failed to resend invite")
+            logInviteAdminActionFailure(
+                error = it,
+                inviteId = id,
+                inviteContext = inviteContext,
+                message = "Failed to resend invite",
+            )
             redirectAttributes.addFlashAttribute(
                 "errorMessage",
                 messageSource.msg(MessageCodes.AdminError.RESEND_INVITE_FAILED, locale),
@@ -468,9 +520,9 @@ class InviteAdminController(
             true
         }
         ensureFormPresent(
-            model,
-            realm,
-            inviteProps,
+            model = model,
+            realm = realm,
+            inviteProps = inviteProps,
             rolesAvailable = rolesAvailable,
             allowedRoles = roleOptions.toSet(),
         )
@@ -478,7 +530,15 @@ class InviteAdminController(
             val form = model.getAttribute("inviteForm") as? InviteForm
             form?.roles?.clear()
         }
-        populateFormMetadata(model, realm, inviteProps, roleFetch, roleOptions, rolesVisible, rolesAvailable)
+        populateFormMetadata(
+            model = model,
+            realm = realm,
+            inviteProps = inviteProps,
+            roleFetch = roleFetch,
+            roleOptions = roleOptions,
+            rolesVisible = rolesVisible,
+            rolesAvailable = rolesAvailable,
+        )
     }
 
     private fun fetchRoles(realm: String): RoleFetchResult = withMdc(KEYCLOAK_REALM_KEY to realm) {
@@ -526,7 +586,7 @@ class InviteAdminController(
                     )
                     bindingResult.reject(
                         MessageCodes.ErrorCode.ADMIN_ROLES_UNAVAILABLE,
-                        arrayOf(),
+                        emptyArray(),
                         null,
                     )
                 }
